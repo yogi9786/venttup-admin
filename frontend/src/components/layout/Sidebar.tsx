@@ -17,7 +17,8 @@ import {
   ChevronDown,
   ChevronRight,
   ShieldCheck,
-  Zap
+  Zap,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -30,12 +31,21 @@ interface NavItem {
   children?: { name: string; href: string; badge?: string }[];
 }
 
-export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?: number }> = ({
+interface SidebarProps {
+  pendingApprovalsCount?: number;
+  lowStockCount?: number;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
   pendingApprovalsCount = 0,
   lowStockCount = 0,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   const location = useLocation();
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   
   // Track open state of submenu accordions
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
@@ -51,116 +61,139 @@ export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?:
     setOpenMenus((prev) => ({ ...prev, [name]: !prev[name] }));
   };
 
-  const navItems: NavItem[] = [
-    {
-      name: 'Dashboard',
-      href: '/dashboard',
-      icon: LayoutDashboard,
-    },
-    {
-      name: 'Sales',
-      icon: ShoppingCart,
-      children: [
-        { name: 'Customers', href: '/sales/customers' },
-        { name: 'Quotes', href: '/sales/quotes' },
-        { name: 'Sales Orders', href: '/sales/orders' },
-        { name: 'Invoices', href: '/sales/invoices' },
-        { name: 'Delivery Challans', href: '/sales/delivery-challans' },
-        { name: 'Payments Received', href: '/sales/payments-received' },
-        { name: 'Credit Notes', href: '/sales/credit-notes' },
-        { name: 'e-Way Bills', href: '/sales/eway-bills' },
-      ],
-    },
-    {
-      name: 'Purchases',
-      icon: ShoppingBag,
-      children: [
-        { name: 'Vendors', href: '/purchases/vendors' },
-        { name: 'Purchase Orders', href: '/purchases/orders' },
-        { name: 'Bills', href: '/purchases/bills' },
-        { name: 'Payments Made', href: '/purchases/payments-made' },
-      ],
-    },
-    {
-      name: 'Manufacturing',
-      icon: Factory,
-      children: [
-        { name: 'Bill of Materials (BOM)', href: '/manufacturing/bom' },
-        { name: 'Work Orders', href: '/manufacturing/work-orders' },
-        { name: 'Quality Control (QC)', href: '/manufacturing/qc' },
-      ],
-    },
-    {
-      name: 'Inventory',
-      icon: Boxes,
-      badge: lowStockCount > 0 ? `${lowStockCount} Low` : undefined,
-      children: [
-        { name: 'Products & SKUs', href: '/inventory/products' },
-        { name: 'Categories', href: '/inventory/categories' },
-        { name: 'Warehouses', href: '/inventory/warehouses' },
-        { name: 'Stock Movements', href: '/inventory/movements' },
-      ],
-    },
-    {
-      name: 'Time Tracking',
-      icon: Clock,
-      href: '/time-tracking/timesheets',
-    },
-    {
-      name: 'Accounting & GST',
-      icon: BookOpen,
-      children: [
-        { name: 'Chart of Accounts', href: '/accounting/chart-of-accounts' },
-        { name: 'Journal Entries', href: '/accounting/journal-entries' },
-        { name: 'Expenses', href: '/accounting/expenses' },
-      ],
-    },
-    {
-      name: 'Approvals Hub',
-      href: '/approvals',
-      icon: CheckSquare,
-      badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
-    },
-    {
-      name: 'Financial Reports',
-      icon: BarChart3,
-      children: [
-        { name: 'Sales Reports', href: '/reports/sales' },
-        { name: 'GST Summary', href: '/reports/gst' },
-        { name: 'Profit & Loss', href: '/reports/pl' },
-      ],
-    },
-    {
-      name: 'Brevo Email Logs',
-      href: '/emails',
-      icon: Mail,
-    },
-    {
-      name: 'Documents',
-      href: '/documents',
-      icon: FileText,
-    },
-    {
-      name: 'Activity Audit Log',
-      href: '/activity-logs',
-      icon: ShieldCheck,
-    },
-    {
-      name: 'Users & Roles',
-      href: '/users',
-      icon: Users,
-    },
-    {
-      name: 'Settings',
-      href: '/settings',
-      icon: Settings,
-    },
-  ];
+  const isSalesOnly = user?.role === 'Sales' || (user?.permissions && user.permissions.length <= 4 && user.permissions.every((p: string) => p.startsWith('customers.')));
 
-  return (
-    <aside className="w-64 bg-[#0F172A] text-slate-300 flex flex-col shrink-0 h-screen sticky top-0 border-r border-slate-800 select-none">
-      {/* Full Brand Logo Header */}
-      <div className="px-5 py-4 border-b border-slate-800/90 flex flex-col justify-center bg-slate-950/50">
+  // If user is Sales role, strictly restrict sidebar to Customers and My Profile
+  const allNavItems: NavItem[] = isSalesOnly
+    ? [
+        {
+          name: 'Customers',
+          href: '/sales/customers',
+          icon: ShoppingCart,
+        },
+        {
+          name: 'My Profile',
+          href: '/profile',
+          icon: Users,
+        },
+      ]
+    : [
+        {
+          name: 'Dashboard',
+          href: '/dashboard',
+          icon: LayoutDashboard,
+        },
+        {
+          name: 'Sales',
+          icon: ShoppingCart,
+          children: [
+            { name: 'Customers', href: '/sales/customers' },
+            { name: 'Quotations', href: '/sales/quotations' },
+            { name: 'Sales Orders', href: '/sales/orders' },
+            { name: 'Tax Invoices', href: '/sales/invoices' },
+            { name: 'Delivery Challans', href: '/sales/delivery-challans' },
+            { name: 'Credit Notes', href: '/sales/credit-notes' },
+            { name: 'Payments Received', href: '/sales/payments' },
+          ],
+        },
+        {
+          name: 'Purchases',
+          icon: ShoppingBag,
+          children: [
+            { name: 'Vendors / Suppliers', href: '/purchases/vendors' },
+            { name: 'Purchase Orders', href: '/purchases/orders' },
+            { name: 'Vendor Bills', href: '/purchases/bills' },
+            { name: 'Payments Made', href: '/purchases/payments' },
+            { name: 'Debit Notes', href: '/purchases/debit-notes' },
+          ],
+        },
+        {
+          name: 'Manufacturing & Plants',
+          icon: Factory,
+          children: [
+            { name: 'Production Dashboard', href: '/manufacturing/dashboard' },
+            { name: 'Work Orders', href: '/manufacturing/work-orders' },
+            { name: 'Plants & Facilities', href: '/manufacturing/plants' },
+            { name: 'Quality Inspections (QC)', href: '/manufacturing/quality' },
+          ],
+        },
+        {
+          name: 'Inventory',
+          icon: Boxes,
+          children: [
+            { name: 'Items Master', href: '/inventory/items' },
+            { name: 'Inventory Stock Levels', href: '/inventory/levels', badge: lowStockCount > 0 ? `${lowStockCount} Low` : undefined },
+            { name: 'Warehouses', href: '/inventory/warehouses' },
+            { name: 'Stock Adjustments', href: '/inventory/adjustments' },
+          ],
+        },
+        {
+          name: 'Accounting & GST',
+          icon: BookOpen,
+          children: [
+            { name: 'Chart of Accounts', href: '/accounting/chart-of-accounts' },
+            { name: 'Manual Journal Entries', href: '/accounting/journals' },
+            { name: 'Banking & Cash Ledger', href: '/accounting/banking' },
+            { name: 'GSTR-1 Reports (Sales)', href: '/accounting/gst/gstr1' },
+            { name: 'GSTR-3B Summary', href: '/accounting/gst/gstr3b' },
+          ],
+        },
+        {
+          name: 'Approvals & Actions',
+          href: '/approvals',
+          icon: CheckSquare,
+          badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
+        },
+        {
+          name: 'Reports & Analytics',
+          icon: BarChart3,
+          children: [
+            { name: 'Sales Performance', href: '/reports/sales' },
+            { name: 'Receivables & Aging', href: '/reports/receivables' },
+            { name: 'Inventory Valuation', href: '/reports/inventory' },
+            { name: 'Profit & Loss Statement', href: '/reports/profit-loss' },
+            { name: 'Balance Sheet', href: '/reports/balance-sheet' },
+            { name: 'Vendor Payables Aging', href: '/reports/payables' },
+          ],
+        },
+        {
+          name: 'Brevo Email Logs',
+          href: '/emails',
+          icon: Mail,
+        },
+        {
+          name: 'Documents',
+          href: '/documents',
+          icon: FileText,
+        },
+        {
+          name: 'Activity Audit Log',
+          href: '/activity-logs',
+          icon: ShieldCheck,
+        },
+        {
+          name: 'Users & Roles',
+          href: '/users',
+          icon: Users,
+        },
+        {
+          name: 'My Profile',
+          href: '/profile',
+          icon: Users,
+        },
+        {
+          name: 'Settings',
+          href: '/settings',
+          icon: Settings,
+        },
+      ];
+
+  const navItems = allNavItems;
+
+  const renderNavContent = () => (
+    <>
+      {/* Brand Header */}
+      <div className="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between bg-slate-950/50">
         <div className="w-full bg-white/95 rounded-2xl p-2.5 shadow-lg shadow-black/30 border border-slate-700/50 flex items-center justify-center group hover:bg-white transition-all">
           <img
             src="/venttup-logo.webp"
@@ -171,6 +204,14 @@ export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?:
             }}
           />
         </div>
+        {onCloseMobile && (
+          <button
+            onClick={onCloseMobile}
+            className="md:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 ml-2"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {/* Navigation List */}
@@ -185,14 +226,14 @@ export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?:
               <div key={item.name} className="space-y-1">
                 <button
                   onClick={() => toggleMenu(item.name)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer ${
                     isChildActive
                       ? 'text-white bg-slate-800/60'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
                   }`}
                 >
                   <div className="flex items-center space-x-2.5">
-                    <item.icon className={`w-4 h-4 ${isChildActive ? 'text-brand-400' : 'text-slate-400'}`} />
+                    <item.icon className={`w-4 h-4 ${isChildActive ? 'text-blue-400' : 'text-slate-400'}`} />
                     <span>{item.name}</span>
                   </div>
                   <div className="flex items-center space-x-1.5">
@@ -213,6 +254,9 @@ export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?:
                         <NavLink
                           key={child.href}
                           to={child.href}
+                          onClick={() => {
+                            if (onCloseMobile) onCloseMobile();
+                          }}
                           className={({ isActive }) =>
                             `flex items-center justify-between px-3 py-1.5 rounded-lg text-[12.5px] transition-all ${
                               isActive
@@ -236,6 +280,9 @@ export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?:
             <NavLink
               key={item.name}
               to={item.href!}
+              onClick={() => {
+                if (onCloseMobile) onCloseMobile();
+              }}
               className={({ isActive }) =>
                 `flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${
                   isActive
@@ -278,6 +325,24 @@ export const Sidebar: React.FC<{ pendingApprovalsCount?: number; lowStockCount?:
           </div>
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop Fixed Left Sidebar */}
+      <aside className="hidden md:flex w-64 bg-[#0F172A] text-slate-300 flex-col shrink-0 h-screen sticky top-0 border-r border-slate-800 select-none">
+        {renderNavContent()}
+      </aside>
+
+      {/* Mobile Top Navigation Drawer */}
+      {isMobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-sm h-full bg-[#0F172A] text-slate-300 flex flex-col shadow-2xl border-r border-slate-800">
+            {renderNavContent()}
+          </div>
+        </div>
+      )}
+    </>
   );
 };

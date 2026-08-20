@@ -152,10 +152,23 @@ export const api = {
   markAllNotificationsRead: () => apiClient.post('/notifications/read-all'),
   getActivityLogs: () => apiClient.get('/notifications/activity-logs'),
 
-  // Users & Settings
+  // Users & Roles & Permissions
   getUsers: () => apiClient.get('/users'),
   createUser: (data: any) => apiClient.post('/users', data),
+  updateUser: (id: number, data: any) => apiClient.put(`/users/${id}`, data),
+  deleteUser: (id: number) => apiClient.delete(`/users/${id}`),
+  resendUserCredentials: (id: number, data?: any) => apiClient.post(`/users/${id}/resend-credentials`, data || {}),
   getRoles: () => apiClient.get('/users/roles'),
+  createRole: (data: any) => apiClient.post('/users/roles', data),
+  updateRole: (id: number, data: any) => apiClient.put(`/users/roles/${id}`, data),
+  deleteRole: (id: number) => apiClient.delete(`/users/roles/${id}`),
+  getPermissions: () => apiClient.get('/users/permissions'),
+
+  // Profile & Password
+  updateProfile: (data: any) => apiClient.put('/auth/profile', data),
+  changePassword: (data: any) => apiClient.post('/auth/change-password', data),
+
+  // Company Settings
   getCompanySettings: () => apiClient.get('/settings/company'),
   getTaxRates: () => apiClient.get('/settings/taxes'),
 
@@ -163,3 +176,4 @@ export const api = {
   getZohoStatus: () => apiClient.get('/zoho/status'),
   syncZohoCustomers: (triggerEmail: boolean = false) => apiClient.post(`/zoho/sync/customers?trigger_email=${triggerEmail}`),
 };
+

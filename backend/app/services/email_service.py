@@ -804,4 +804,79 @@ class BrevoEmailService:
             record_number=credit_note_number
         )
 
+    @classmethod
+    async def send_user_credentials_email(
+        cls,
+        db: Session,
+        recipient_email: str,
+        recipient_name: str,
+        password: str,
+        role_name: str,
+        department: Optional[str] = None,
+        designation: Optional[str] = None,
+        login_url: Optional[str] = None
+    ) -> bool:
+        """Trigger employee welcome email with system login credentials."""
+        subject = f"Welcome to {settings.COMPANY_NAME} ERP - Your Login Credentials"
+        portal_url = login_url or "http://localhost:5173/login"
+        
+        content = f"""
+        <p style="font-size: 15px; margin: 0 0 16px 0;">Dear <strong>{recipient_name}</strong>,</p>
+        <p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">
+            An account has been created for you on the <strong>{settings.COMPANY_NAME} Enterprise Manufacturing & Sales ERP</strong> platform.
+        </p>
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px; margin: 24px 0;">
+            <p style="margin: 0 0 14px 0; font-size: 13px; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.5px;">
+                🔐 Your Access Credentials
+            </p>
+            <table width="100%" style="font-size: 13px; border-collapse: collapse;">
+                <tr>
+                    <td style="color: #64748B; padding: 6px 0; width: 40%;">Portal URL:</td>
+                    <td style="font-weight: 600; text-align: right; color: #2563EB;">
+                        <a href="{portal_url}" style="color: #2563EB; text-decoration: none;">{portal_url}</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="color: #64748B; padding: 6px 0;">Work Email:</td>
+                    <td style="font-weight: 700; text-align: right; color: #0F172A;">{recipient_email}</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748B; padding: 6px 0;">Assigned Password:</td>
+                    <td style="font-weight: 700; font-family: monospace; font-size: 15px; text-align: right; color: #DC2626; background: #FEF2F2; padding: 4px 10px; border-radius: 6px; display: inline-block;">
+                        {password}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="color: #64748B; padding: 6px 0;">System Role:</td>
+                    <td style="font-weight: 700; text-align: right; color: #16A34A;">{role_name}</td>
+                </tr>
+                <tr>
+                    <td style="color: #64748B; padding: 6px 0;">Department & Title:</td>
+                    <td style="font-weight: 600; text-align: right; color: #334155;">{department or 'Operations'} • {designation or 'Executive'}</td>
+                </tr>
+            </table>
+        </div>
+        <div style="background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px; margin: 16px 0;">
+            <p style="margin: 0; font-size: 12px; color: #92400E; line-height: 1.5;">
+                ⚠️ <strong>Security Notice:</strong> Please sign in to the portal and change your password immediately in your profile settings. Do not share your credentials with anyone.
+            </p>
+        </div>
+        """
+        html = get_base_email_html(
+            title="Your ERP Account & Credentials",
+            content_html=content,
+            action_button={"text": "Sign In to ERP Portal", "url": portal_url}
+        )
+        return await cls.send_email(
+            db=db,
+            recipient_email=recipient_email,
+            recipient_name=recipient_name,
+            subject=subject,
+            html_content=html,
+            template_code="USER_CREDENTIALS",
+            module="Administration",
+            record_number=recipient_email
+        )
+
+
 

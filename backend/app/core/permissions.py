@@ -90,52 +90,89 @@ ALL_PERMISSIONS = [p.value for p in Permission]
 
 ROLE_PERMISSIONS_MAP: Dict[str, List[str]] = {
     "Super Admin": ALL_PERMISSIONS,
-    "Admin": [p for p in ALL_PERMISSIONS if p not in [Permission.ROLES_MANAGE.value]],
-    "Sales Manager": [
-        Permission.DASHBOARD_VIEW.value,
-        Permission.CUSTOMERS_VIEW.value, Permission.CUSTOMERS_CREATE.value, Permission.CUSTOMERS_EDIT.value,
-        Permission.QUOTES_VIEW.value, Permission.QUOTES_CREATE.value, Permission.QUOTES_EDIT.value, Permission.QUOTES_APPROVE.value,
-        Permission.ORDERS_VIEW.value, Permission.ORDERS_CREATE.value, Permission.ORDERS_EDIT.value, Permission.ORDERS_APPROVE.value,
-        Permission.INVOICES_VIEW.value, Permission.INVOICES_CREATE.value, Permission.INVOICES_EDIT.value, Permission.INVOICES_APPROVE.value,
-        Permission.PAYMENTS_VIEW.value, Permission.PAYMENTS_CREATE.value, Permission.PAYMENTS_APPROVE.value,
-        Permission.CREDIT_NOTES_MANAGE.value, Permission.CHALLANS_MANAGE.value, Permission.EWAY_BILLS_MANAGE.value,
-        Permission.PRODUCTS_VIEW.value, Permission.APPROVALS_VIEW.value, Permission.APPROVALS_EXECUTE.value,
-        Permission.REPORTS_VIEW.value, Permission.REPORTS_EXPORT.value, Permission.EMAILS_VIEW.value, Permission.EMAILS_SEND.value
-    ],
-    "Sales Executive": [
-        Permission.DASHBOARD_VIEW.value,
-        Permission.CUSTOMERS_VIEW.value, Permission.CUSTOMERS_CREATE.value, Permission.CUSTOMERS_EDIT.value,
-        Permission.QUOTES_VIEW.value, Permission.QUOTES_CREATE.value, Permission.QUOTES_EDIT.value,
-        Permission.ORDERS_VIEW.value, Permission.ORDERS_CREATE.value,
-        Permission.INVOICES_VIEW.value, Permission.CHALLANS_MANAGE.value,
-        Permission.PRODUCTS_VIEW.value, Permission.EMAILS_VIEW.value
-    ],
-    "Accountant": [
-        Permission.DASHBOARD_VIEW.value,
+    "Sub Admin": [p for p in ALL_PERMISSIONS if p != Permission.ROLES_MANAGE.value],
+    "IT Department": [p for p in ALL_PERMISSIONS if p != Permission.ROLES_MANAGE.value],
+    "Sales": [
         Permission.CUSTOMERS_VIEW.value,
-        Permission.INVOICES_VIEW.value, Permission.INVOICES_CREATE.value, Permission.INVOICES_EDIT.value,
-        Permission.PAYMENTS_VIEW.value, Permission.PAYMENTS_CREATE.value, Permission.PAYMENTS_EDIT.value, Permission.PAYMENTS_APPROVE.value,
-        Permission.CREDIT_NOTES_MANAGE.value,
-        Permission.VENDORS_MANAGE.value, Permission.BILLS_MANAGE.value,
-        Permission.ACCOUNTING_VIEW.value, Permission.ACCOUNTING_MANAGE.value, Permission.GST_MANAGE.value,
-        Permission.REPORTS_VIEW.value, Permission.REPORTS_EXPORT.value
+        Permission.CUSTOMERS_CREATE.value,
+        Permission.CUSTOMERS_EDIT.value,
+        Permission.CUSTOMERS_DELETE.value,
     ],
-    "Inventory Manager": [
-        Permission.DASHBOARD_VIEW.value,
-        Permission.PRODUCTS_VIEW.value, Permission.PRODUCTS_MANAGE.value,
-        Permission.INVENTORY_MANAGE.value, Permission.WAREHOUSES_MANAGE.value,
-        Permission.MANUFACTURING_VIEW.value, Permission.MANUFACTURING_MANAGE.value,
-        Permission.BOM_MANAGE.value, Permission.WORK_ORDERS_MANAGE.value, Permission.QC_MANAGE.value,
-        Permission.CHALLANS_MANAGE.value, Permission.PURCHASE_ORDERS_MANAGE.value,
-        Permission.REPORTS_VIEW.value
+}
+
+MODULE_GROUPS: Dict[str, List[Dict[str, str]]] = {
+    "Dashboard": [
+        {"id": Permission.DASHBOARD_VIEW.value, "label": "View Dashboard Analytics", "module": "Dashboard"}
     ],
-    "Viewer": [
-        Permission.DASHBOARD_VIEW.value,
-        Permission.CUSTOMERS_VIEW.value,
-        Permission.QUOTES_VIEW.value,
-        Permission.ORDERS_VIEW.value,
-        Permission.INVOICES_VIEW.value,
-        Permission.PRODUCTS_VIEW.value,
-        Permission.REPORTS_VIEW.value
+    "Customers": [
+        {"id": Permission.CUSTOMERS_VIEW.value, "label": "View Customers List & Profiles", "module": "Customers"},
+        {"id": Permission.CUSTOMERS_CREATE.value, "label": "Create New Customer", "module": "Customers"},
+        {"id": Permission.CUSTOMERS_EDIT.value, "label": "Edit Customer Details", "module": "Customers"},
+        {"id": Permission.CUSTOMERS_DELETE.value, "label": "Delete Customer Records", "module": "Customers"}
+    ],
+    "Sales & Commercial": [
+        {"id": Permission.QUOTES_VIEW.value, "label": "View Quotations", "module": "Sales"},
+        {"id": Permission.QUOTES_CREATE.value, "label": "Create Quotations", "module": "Sales"},
+        {"id": Permission.QUOTES_EDIT.value, "label": "Edit Quotations", "module": "Sales"},
+        {"id": Permission.QUOTES_DELETE.value, "label": "Delete Quotations", "module": "Sales"},
+        {"id": Permission.QUOTES_APPROVE.value, "label": "Approve Quotations", "module": "Sales"},
+        {"id": Permission.ORDERS_VIEW.value, "label": "View Sales Orders", "module": "Sales"},
+        {"id": Permission.ORDERS_CREATE.value, "label": "Create Sales Orders", "module": "Sales"},
+        {"id": Permission.ORDERS_EDIT.value, "label": "Edit Sales Orders", "module": "Sales"},
+        {"id": Permission.ORDERS_DELETE.value, "label": "Delete Sales Orders", "module": "Sales"},
+        {"id": Permission.ORDERS_APPROVE.value, "label": "Approve Sales Orders", "module": "Sales"},
+        {"id": Permission.INVOICES_VIEW.value, "label": "View Invoices", "module": "Sales"},
+        {"id": Permission.INVOICES_CREATE.value, "label": "Generate Invoices", "module": "Sales"},
+        {"id": Permission.INVOICES_EDIT.value, "label": "Edit Invoices", "module": "Sales"},
+        {"id": Permission.INVOICES_DELETE.value, "label": "Delete Invoices", "module": "Sales"},
+        {"id": Permission.INVOICES_APPROVE.value, "label": "Approve Invoices", "module": "Sales"},
+        {"id": Permission.PAYMENTS_VIEW.value, "label": "View Payments Received", "module": "Sales"},
+        {"id": Permission.PAYMENTS_CREATE.value, "label": "Record Payments Received", "module": "Sales"},
+        {"id": Permission.PAYMENTS_EDIT.value, "label": "Edit Payment Records", "module": "Sales"},
+        {"id": Permission.PAYMENTS_DELETE.value, "label": "Delete Payment Records", "module": "Sales"},
+        {"id": Permission.PAYMENTS_APPROVE.value, "label": "Approve Payment Credits", "module": "Sales"},
+        {"id": Permission.CREDIT_NOTES_MANAGE.value, "label": "Manage Credit Notes", "module": "Sales"},
+        {"id": Permission.CHALLANS_MANAGE.value, "label": "Manage Delivery Challans", "module": "Sales"},
+        {"id": Permission.EWAY_BILLS_MANAGE.value, "label": "Manage e-Way Bills", "module": "Sales"}
+    ],
+    "Purchases & Supply Chain": [
+        {"id": Permission.VENDORS_MANAGE.value, "label": "Manage Vendors & Suppliers", "module": "Purchases"},
+        {"id": Permission.PURCHASE_ORDERS_MANAGE.value, "label": "Manage Purchase Orders (PO)", "module": "Purchases"},
+        {"id": Permission.BILLS_MANAGE.value, "label": "Manage Purchase Bills & Payments Made", "module": "Purchases"}
+    ],
+    "Products & Inventory": [
+        {"id": Permission.PRODUCTS_VIEW.value, "label": "View Products & Catalog", "module": "Inventory"},
+        {"id": Permission.PRODUCTS_MANAGE.value, "label": "Manage Products, SKUs & Pricing", "module": "Inventory"},
+        {"id": Permission.INVENTORY_MANAGE.value, "label": "Manage Stock Adjustments & Movements", "module": "Inventory"},
+        {"id": Permission.WAREHOUSES_MANAGE.value, "label": "Manage Warehouses & Storage Plants", "module": "Inventory"}
+    ],
+    "Manufacturing Operations": [
+        {"id": Permission.MANUFACTURING_VIEW.value, "label": "View Manufacturing Dashboard", "module": "Manufacturing"},
+        {"id": Permission.MANUFACTURING_MANAGE.value, "label": "Manage Plant Operations", "module": "Manufacturing"},
+        {"id": Permission.BOM_MANAGE.value, "label": "Manage Bill of Materials (BOM)", "module": "Manufacturing"},
+        {"id": Permission.WORK_ORDERS_MANAGE.value, "label": "Manage Shopfloor Work Orders", "module": "Manufacturing"},
+        {"id": Permission.QC_MANAGE.value, "label": "Conduct Quality Control (QC) Inspections", "module": "Manufacturing"}
+    ],
+    "Accounting & GST": [
+        {"id": Permission.ACCOUNTING_VIEW.value, "label": "View Chart of Accounts & General Ledger", "module": "Accounting"},
+        {"id": Permission.ACCOUNTING_MANAGE.value, "label": "Manage Journal Entries & Expenses", "module": "Accounting"},
+        {"id": Permission.GST_MANAGE.value, "label": "Manage GST Compliance & Filing", "module": "Accounting"}
+    ],
+    "Approvals & Reports": [
+        {"id": Permission.APPROVALS_VIEW.value, "label": "View Pending Approvals Hub", "module": "Approvals"},
+        {"id": Permission.APPROVALS_EXECUTE.value, "label": "Execute Approvals/Rejections", "module": "Approvals"},
+        {"id": Permission.AUDIT_VIEW.value, "label": "View Activity & Security Audit Logs", "module": "Approvals"},
+        {"id": Permission.REPORTS_VIEW.value, "label": "View Financial & Sales Reports", "module": "Reports"},
+        {"id": Permission.REPORTS_EXPORT.value, "label": "Export CSV / PDF Reports", "module": "Reports"}
+    ],
+    "Communications & Documents": [
+        {"id": Permission.EMAILS_VIEW.value, "label": "View Brevo Transactional Email Logs", "module": "Communications"},
+        {"id": Permission.EMAILS_SEND.value, "label": "Dispatch Direct Emails & Notifications", "module": "Communications"}
+    ],
+    "Administration & Security": [
+        {"id": Permission.USERS_MANAGE.value, "label": "Manage Staff Users & Account Creation", "module": "Administration"},
+        {"id": Permission.ROLES_MANAGE.value, "label": "Manage RBAC System Roles & Permissions (Super Admin Only)", "module": "Administration"},
+        {"id": Permission.SETTINGS_MANAGE.value, "label": "Manage Company Settings & GST Configuration", "module": "Administration"}
     ]
 }
+

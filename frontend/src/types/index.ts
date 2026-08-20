@@ -7,10 +7,13 @@ export interface User {
   department?: string;
   designation?: string;
   avatar_url?: string;
+  is_active?: boolean;
   is_superuser: boolean;
-  role: string;
-  roles: string[];
-  permissions: string[];
+  role?: string;
+  roles?: any[];
+  permissions?: string[];
+  last_login?: string;
+  created_at?: string;
 }
 
 export interface CustomerAddress {

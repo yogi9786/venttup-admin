@@ -22,98 +22,130 @@ from app.models.email import EmailTemplate, EmailLog
 
 logger = logging.getLogger(__name__)
 
-def seed_database(db: Session):
-    """Seed comprehensive initial data for VentUp B2B Manufacturing ERP."""
-    logger.info("Checking database state and seeding initial data...")
-
-    # 1. Check if already seeded
-    existing_admin = db.query(User).filter(User.email == settings.ADMIN_EMAIL.lower()).first()
-    if existing_admin:
-        logger.info("Database is already seeded.")
-        return
-
-    # 2. Permissions
+def sync_roles_and_permissions(db: Session):
+    """Synchronize the 4 core system roles and permissions dynamically."""
+    # Ensure all permissions exist
     perm_dict = {}
     for p_name in ALL_PERMISSIONS:
-        perm = PermissionModel(
-            name=p_name,
-            description=f"Permission for {p_name}",
-            module=p_name.split(".")[0].capitalize()
-        )
-        db.add(perm)
-        db.flush()
+        perm = db.query(PermissionModel).filter(PermissionModel.name == p_name).first()
+        if not perm:
+            perm = PermissionModel(
+                name=p_name,
+                description=f"Permission for {p_name}",
+                module=p_name.split(".")[0].capitalize()
+            )
+            db.add(perm)
+            db.flush()
         perm_dict[p_name] = perm
 
-    # 3. Roles
+    # Ensure the 4 primary roles exist and have correct permissions
     role_dict = {}
     for r_name, p_list in ROLE_PERMISSIONS_MAP.items():
-        role = Role(
-            name=r_name,
-            description=f"{r_name} role with standard business privileges",
-            is_system=True
-        )
+        role = db.query(Role).filter(Role.name == r_name).first()
+        if not role:
+            role = Role(
+                name=r_name,
+                description=f"{r_name} system role",
+                is_system=True
+            )
+            db.add(role)
+            db.flush()
         role.permissions = [perm_dict[p] for p in p_list if p in perm_dict]
-        db.add(role)
-        db.flush()
+        role.is_system = True
         role_dict[r_name] = role
 
-    # 4. Super Admin User
-    admin_user = User(
-        email=settings.ADMIN_EMAIL.lower(),
-        hashed_password=get_password_hash(settings.ADMIN_PASSWORD),
-        full_name=settings.ADMIN_NAME,
-        phone="+91 98765 00001",
-        department="Executive Leadership",
-        designation="Managing Director & Super Admin",
-        avatar_url="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-        is_active=True,
-        is_superuser=True
-    )
+    db.commit()
+    return role_dict
+
+def seed_database(db: Session):
+    """Seed comprehensive initial data for VentUp B2B Manufacturing ERP."""
+    logger.info("Checking database state and seeding/syncing initial data...")
+
+    # 1. Sync Roles & Permissions
+    role_dict = sync_roles_and_permissions(db)
+
+    # 2. Check & Seed / Update Demo Users for the 4 Core Roles
+    # Super Admin User
+    admin_user = db.query(User).filter(User.email == settings.ADMIN_EMAIL.lower()).first()
+    if not admin_user:
+        admin_user = User(
+            email=settings.ADMIN_EMAIL.lower(),
+            hashed_password=get_password_hash(settings.ADMIN_PASSWORD),
+            full_name=settings.ADMIN_NAME,
+            phone="+91 98765 00001",
+            department="Executive Leadership",
+            designation="Managing Director & Super Admin",
+            avatar_url="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+            is_active=True,
+            is_superuser=True
+        )
+        db.add(admin_user)
+        db.flush()
     admin_user.roles = [role_dict["Super Admin"]]
-    db.add(admin_user)
+    admin_user.is_superuser = True
 
-    # Add Demo Staff Users
-    sales_user = User(
-        email="sales@venttup.com",
-        hashed_password=get_password_hash("Sales@123456"),
-        full_name="Rajesh Sharma",
-        phone="+91 98765 00002",
-        department="Sales & Marketing",
-        designation="Senior Sales Manager",
-        avatar_url="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
-        is_active=True,
-        is_superuser=False
-    )
-    sales_user.roles = [role_dict["Sales Manager"]]
-    db.add(sales_user)
+    # Sub Admin User
+    subadmin_user = db.query(User).filter(User.email == "subadmin@venttup.com").first()
+    if not subadmin_user:
+        subadmin_user = User(
+            email="subadmin@venttup.com",
+            hashed_password=get_password_hash("SubAdmin@123456"),
+            full_name="Aakash Mehra",
+            phone="+91 98765 00005",
+            department="Operations Management",
+            designation="General Operations Admin",
+            avatar_url="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80",
+            is_active=True,
+            is_superuser=False
+        )
+        db.add(subadmin_user)
+        db.flush()
+    subadmin_user.roles = [role_dict["Sub Admin"]]
 
-    acct_user = User(
-        email="accountant@venttup.com",
-        hashed_password=get_password_hash("Account@123456"),
-        full_name="Priya Nair",
-        phone="+91 98765 00003",
-        department="Finance & Accounts",
-        designation="Chief Accountant",
-        avatar_url="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
-        is_active=True,
-        is_superuser=False
-    )
-    acct_user.roles = [role_dict["Accountant"]]
-    db.add(acct_user)
+    # Sales User (Only Customers & Profile access)
+    sales_user = db.query(User).filter(User.email == "sales@venttup.com").first()
+    if not sales_user:
+        sales_user = User(
+            email="sales@venttup.com",
+            hashed_password=get_password_hash("Sales@123456"),
+            full_name="Rajesh Sharma",
+            phone="+91 98765 00002",
+            department="Sales & Commercial",
+            designation="Senior Sales Manager",
+            avatar_url="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+            is_active=True,
+            is_superuser=False
+        )
+        db.add(sales_user)
+        db.flush()
+    sales_user.roles = [role_dict["Sales"]]
 
-    inv_user = User(
-        email="inventory@venttup.com",
-        hashed_password=get_password_hash("Inventory@123456"),
-        full_name="Vikram Patil",
-        phone="+91 98765 00004",
-        department="Plant Operations",
-        designation="Plant & Inventory Head",
-        avatar_url="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
-        is_active=True,
-        is_superuser=False
-    )
-    inv_user.roles = [role_dict["Inventory Manager"]]
-    db.add(inv_user)
+    # IT Department User (All access except roles.manage)
+    it_user = db.query(User).filter(User.email == "it@venttup.com").first()
+    if not it_user:
+        it_user = User(
+            email="it@venttup.com",
+            hashed_password=get_password_hash("ITDept@123456"),
+            full_name="Karan Verma",
+            phone="+91 98765 00006",
+            department="IT & Infrastructure",
+            designation="Lead IT Systems Engineer",
+            avatar_url="https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80",
+            is_active=True,
+            is_superuser=False
+        )
+        db.add(it_user)
+        db.flush()
+    it_user.roles = [role_dict["IT Department"]]
+
+    db.commit()
+
+    # Check if business sample records already seeded
+    existing_company = db.query(CompanySetting).first()
+    if existing_company:
+        logger.info("Business data already seeded.")
+        return
+
 
     # 5. Company Settings
     company = CompanySetting(

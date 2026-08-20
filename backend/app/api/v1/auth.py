@@ -93,3 +93,49 @@ def get_me(current_user: User = Depends(get_current_user)):
         "last_login": current_user.last_login,
         "created_at": current_user.created_at
     }
+
+@router.put("/profile")
+def update_profile(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Update authenticated user's own profile information."""
+    if "full_name" in payload and payload["full_name"]:
+        current_user.full_name = payload["full_name"].strip()
+    if "phone" in payload:
+        current_user.phone = payload["phone"]
+    if "avatar_url" in payload:
+        current_user.avatar_url = payload["avatar_url"]
+    if "department" in payload and payload["department"]:
+        current_user.department = payload["department"]
+    if "designation" in payload and payload["designation"]:
+        current_user.designation = payload["designation"]
+
+    db.commit()
+    db.refresh(current_user)
+    return {"status": "success", "message": "Profile updated successfully"}
+
+@router.post("/change-password")
+def change_password(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Change authenticated user's password."""
+    current_pass = payload.get("current_password")
+    new_pass = payload.get("new_password")
+
+    if not current_pass or not new_pass:
+        raise HTTPException(status_code=400, detail="Current password and new password are required.")
+
+    if not verify_password(current_pass, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect current password.")
+
+    if len(new_pass) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters.")
+
+    current_user.hashed_password = get_password_hash(new_pass)
+    db.commit()
+    return {"status": "success", "message": "Password changed successfully."}
+

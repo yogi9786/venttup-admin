@@ -9,7 +9,8 @@ import {
   User as UserIcon,
   Settings,
   CheckSquare,
-  ChevronDown
+  ChevronDown,
+  Menu
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../api/client';
@@ -18,7 +19,8 @@ import { NotificationItem } from '../../types';
 export const Header: React.FC<{
   onOpenSearch: () => void;
   pendingApprovalsCount?: number;
-}> = ({ onOpenSearch, pendingApprovalsCount = 0 }) => {
+  onToggleMobileSidebar?: () => void;
+}> = ({ onOpenSearch, pendingApprovalsCount = 0, onToggleMobileSidebar }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -71,28 +73,60 @@ export const Header: React.FC<{
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200/90 px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-      {/* Search Bar (Reference Image 1 style) */}
-      <div className="flex items-center space-x-4 max-w-md w-full">
+    <header className="h-16 bg-white border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+      {/* Left side: Mobile menu toggle + Logo (on mobile) OR Full Search Bar (on desktop) */}
+      <div className="flex items-center space-x-3 max-w-md w-full">
+        {/* Mobile Hamburger Toggle */}
+        <button
+          onClick={onToggleMobileSidebar}
+          aria-label="Open Mobile Navigation"
+          className="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 cursor-pointer"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        {/* Mobile Brand Logo */}
+        <div className="md:hidden flex items-center shrink-0">
+          <img
+            src="/venttup-logo.webp"
+            alt="Venttup Logo"
+            className="h-6 w-auto object-contain"
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+          />
+        </div>
+
+        {/* Desktop Full Search Bar */}
         <button
           onClick={onOpenSearch}
-          className="flex items-center space-x-2.5 w-full bg-slate-100/80 hover:bg-slate-100 text-slate-400 hover:text-slate-600 px-3.5 py-2 rounded-xl text-sm border border-slate-200/60 transition-all text-left group"
+          className="hidden md:flex items-center space-x-2.5 w-full bg-slate-100/80 hover:bg-slate-100 text-slate-400 hover:text-slate-600 px-3.5 py-2 rounded-xl text-sm border border-slate-200/60 transition-all text-left group cursor-pointer"
         >
           <Search className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
-          <span className="flex-1 text-slate-400 text-xs font-medium">Search records, invoices, customers...</span>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-white rounded border border-slate-200 shadow-2xs">
+          <span className="flex-1 text-slate-400 text-xs font-medium truncate">Search records, invoices, items...</span>
+          <kbd className="inline-block px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-white rounded border border-slate-200 shadow-2xs">
             Ctrl K
           </kbd>
         </button>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center space-x-3">
+      <div className="flex items-center space-x-2 sm:space-x-3">
+        {/* Mobile Search Icon Button (Symbol only on Mobile) */}
+        <button
+          onClick={onOpenSearch}
+          aria-label="Search records"
+          className="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+          title="Search records (Ctrl+K)"
+        >
+          <Search className="w-4 h-4" />
+        </button>
+
         {/* Pending Approvals Quick Pill */}
         {pendingApprovalsCount > 0 && (
           <button
             onClick={() => navigate('/approvals')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition-colors"
+            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition-colors cursor-pointer"
           >
             <CheckSquare className="w-3.5 h-3.5 text-amber-600" />
             <span>{pendingApprovalsCount} Approvals Pending</span>
@@ -103,7 +137,7 @@ export const Header: React.FC<{
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+            className="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
@@ -112,7 +146,7 @@ export const Header: React.FC<{
           </button>
 
           {showNotifs && (
-            <div className="absolute right-0 mt-2 w-84 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-fade-in">
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-fade-in">
               <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
                 <div className="font-semibold text-xs text-slate-800 uppercase tracking-wider">
                   Notifications ({unreadCount} new)
@@ -120,7 +154,7 @@ export const Header: React.FC<{
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    className="text-xs text-brand-600 hover:text-brand-800 font-medium"
+                    className="text-xs text-blue-600 hover:text-blue-800 font-medium cursor-pointer"
                   >
                     Mark all read
                   </button>
@@ -138,21 +172,24 @@ export const Header: React.FC<{
                         if (n.link_url) navigate(n.link_url);
                         setShowNotifs(false);
                       }}
-                      className={`p-3 hover:bg-slate-50 cursor-pointer transition-colors ${
-                        !n.is_read ? 'bg-sky-50/40' : ''
+                      className={`p-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex items-start space-x-3 ${
+                        !n.is_read ? 'bg-blue-50/30' : ''
                       }`}
                     >
-                      <div className="flex items-start space-x-2.5">
-                        <div className="mt-0.5">
-                          {n.type === 'Payment' ? (
-                            <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                          ) : (
-                            <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-semibold text-slate-800 leading-snug">{n.title}</div>
-                          <div className="text-[11.5px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">{n.message}</div>
+                      <div className="mt-0.5">
+                        {n.type === 'warning' ? (
+                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                        ) : n.type === 'success' ? (
+                          <CheckCircle className="w-4 h-4 text-emerald-500" />
+                        ) : (
+                          <Bell className="w-4 h-4 text-blue-500" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-semibold text-slate-800">{n.title}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{n.message}</div>
+                        <div className="text-[10px] text-slate-400 mt-1">
+                          {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                       </div>
                     </div>
@@ -163,80 +200,68 @@ export const Header: React.FC<{
           )}
         </div>
 
-        {/* User Profile Capsule with Official Logo Avatar */}
+        {/* User Profile Menu */}
         <div className="relative" ref={profileRef}>
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="flex items-center space-x-2.5 pl-1.5 pr-3 py-1.5 rounded-full hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-all text-left group"
+            className="flex items-center space-x-2.5 p-1 sm:p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-white border border-slate-200 p-0.5 flex items-center justify-center overflow-hidden shadow-xs shrink-0 ring-2 ring-slate-100 group-hover:ring-brand-200 transition-all">
-              <img
-                src="/venttup-logo.webp"
-                alt={user?.full_name || 'Super Admin'}
-                className="w-full h-full object-contain"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://venttup.com/wp-content/uploads/2023/12/venttup-logo.webp';
-                }}
-              />
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-xs">
+              {user?.full_name?.charAt(0) || 'U'}
             </div>
-            <div className="hidden md:block">
-              <div className="text-xs font-bold text-slate-800 leading-tight">{user?.full_name}</div>
-              <div className="text-[10px] font-semibold text-slate-400 capitalize">{user?.role || 'Administrator'}</div>
+            <div className="hidden md:block text-left">
+              <div className="text-xs font-bold text-slate-800 leading-tight">{user?.full_name || 'Admin'}</div>
+              <div className="text-[10px] font-semibold text-slate-500 leading-tight">
+                {user?.role || (user?.is_superuser ? 'Super Admin' : 'Staff')}
+              </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden md:block" />
           </button>
 
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-fade-in p-1.5">
-              <div className="px-3 py-3 border-b border-slate-100 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-200 p-1 flex items-center justify-center shadow-xs shrink-0">
-                  <img
-                    src="/venttup-logo.webp"
-                    alt="Venttup Logo"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-slate-900 truncate">{user?.full_name}</div>
-                  <div className="text-[11px] text-slate-500 truncate">{user?.email}</div>
-                  <span className="inline-block mt-1 px-2 py-0.5 text-[9.5px] font-bold rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                    {user?.role || 'Super Admin'}
-                  </span>
+            <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-fade-in text-xs py-1">
+              <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/60">
+                <div className="font-bold text-slate-800">{user?.full_name}</div>
+                <div className="text-[11px] text-slate-500 truncate">{user?.email}</div>
+                <div className="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  {user?.role || (user?.is_superuser ? 'Super Admin' : 'Staff')}
                 </div>
               </div>
 
-              <div className="py-1">
-                <button
-                  onClick={() => {
-                    navigate('/settings');
-                    setShowProfileMenu(false);
-                  }}
-                  className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
-                >
-                  <Settings className="w-4 h-4 text-slate-400" />
-                  <span>Company Settings</span>
-                </button>
-                <button
-                  onClick={() => {
-                    navigate('/users');
-                    setShowProfileMenu(false);
-                  }}
-                  className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
-                >
-                  <UserIcon className="w-4 h-4 text-slate-400" />
-                  <span>Users & Permissions</span>
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  navigate('/profile');
+                }}
+                className="w-full px-4 py-2.5 text-left text-slate-700 hover:bg-slate-50 flex items-center space-x-2 cursor-pointer font-medium"
+              >
+                <UserIcon className="w-3.5 h-3.5 text-slate-400" />
+                <span>My Profile & Security</span>
+              </button>
 
-              <div className="pt-1 border-t border-slate-100">
-                <button
-                  onClick={logout}
-                  className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
-                >
-                  <LogOut className="w-4 h-4 text-rose-500" />
-                  <span>Sign out</span>
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  navigate('/settings');
+                }}
+                className="w-full px-4 py-2.5 text-left text-slate-700 hover:bg-slate-50 flex items-center space-x-2 cursor-pointer font-medium"
+              >
+                <Settings className="w-3.5 h-3.5 text-slate-400" />
+                <span>Company Settings</span>
+              </button>
+
+              <div className="border-t border-slate-100 my-1"></div>
+
+              <button
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  logout();
+                }}
+                className="w-full px-4 py-2.5 text-left text-rose-600 hover:bg-rose-50 flex items-center space-x-2 cursor-pointer font-semibold"
+              >
+                <LogOut className="w-3.5 h-3.5 text-rose-500" />
+                <span>Sign Out</span>
+              </button>
             </div>
           )}
         </div>

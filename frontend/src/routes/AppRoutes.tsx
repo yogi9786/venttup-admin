@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AdminLayout } from '../components/layout/AdminLayout';
 
@@ -8,6 +8,9 @@ import { Login } from '../pages/auth/Login';
 
 // Dashboard
 import { Dashboard } from '../pages/dashboard/Dashboard';
+
+// Profile
+import { Profile } from '../pages/profile/Profile';
 
 // Sales
 import { CustomerList } from '../pages/sales/customers/CustomerList';
@@ -48,7 +51,8 @@ import { UserManagement } from '../pages/users/UserManagement';
 import { CompanySettings } from '../pages/settings/CompanySettings';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -65,10 +69,28 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to="/login" replace />;
   }
 
+  // Sales Role restriction: Only allow access to /sales/customers* and /profile
+  const isSalesOnly =
+    user?.role === 'Sales' ||
+    (user?.permissions && user.permissions.length <= 4 && user.permissions.every((p: string) => p.startsWith('customers.')));
+
+  if (isSalesOnly) {
+    const allowedPrefixes = ['/sales/customers', '/profile'];
+    const isAllowed = allowedPrefixes.some((prefix) => location.pathname.startsWith(prefix));
+    if (!isAllowed) {
+      return <Navigate to="/sales/customers" replace />;
+    }
+  }
+
   return <>{children}</>;
 };
 
 export const AppRoutes: React.FC = () => {
+  const { user } = useAuth();
+  const isSalesOnly =
+    user?.role === 'Sales' ||
+    (user?.permissions && user.permissions.length <= 4 && user.permissions.every((p: string) => p.startsWith('customers.')));
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -82,8 +104,14 @@ export const AppRoutes: React.FC = () => {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route
+          index
+          element={<Navigate to={isSalesOnly ? '/sales/customers' : '/dashboard'} replace />}
+        />
         <Route path="dashboard" element={<Dashboard />} />
+
+        {/* Profile */}
+        <Route path="profile" element={<Profile />} />
 
         {/* Sales Module */}
         <Route path="sales">
@@ -150,7 +178,11 @@ export const AppRoutes: React.FC = () => {
       </Route>
 
       {/* Fallback */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route
+        path="*"
+        element={<Navigate to={isSalesOnly ? '/sales/customers' : '/dashboard'} replace />}
+      />
     </Routes>
   );
 };
+
