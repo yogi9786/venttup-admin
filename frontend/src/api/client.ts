@@ -1,9 +1,10 @@
 import axios from 'axios';
 
 const rawApiUrl = import.meta.env.VITE_API_URL;
-const API_BASE_URL = rawApiUrl
-  ? (rawApiUrl.endsWith('/api/v1') ? rawApiUrl : `${rawApiUrl.replace(/\/+$/, '')}/api/v1`)
-  : '/api/v1';
+const isPlaceholder = !rawApiUrl || rawApiUrl.includes('YOUR_VPS_IP');
+const API_BASE_URL = isPlaceholder
+  ? '/api/v1'
+  : (rawApiUrl.endsWith('/api/v1') ? rawApiUrl : `${rawApiUrl.replace(/\/+$/, '')}/api/v1`);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
