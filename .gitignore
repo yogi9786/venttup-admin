@@ -1,2 +1,22 @@
+# Environment variables containing secrets
 .env
-.env.example
+.env.production
+.env.local
+.env.*.local
+*.env
+
+# Allow template examples
+!.env.example
+!**/.env.example
+
+# Dependencies & Build
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+*.db
+*.sqlite3
+.venv/
+venv/

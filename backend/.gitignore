@@ -1,2 +1,20 @@
+# Environment files with sensitive credentials
 .env
-.env.example
+.env.production
+.env.local
+.env.*.local
+*.env
+
+# Allow template examples
+!.env.example
+
+# Python cache & databases
+__pycache__/
+*.py[cod]
+*$py.class
+*.db
+*.sqlite3
+.pytest_cache/
+.coverage
+.venv/
+venv/

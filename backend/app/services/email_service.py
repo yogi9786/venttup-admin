@@ -818,7 +818,7 @@ class BrevoEmailService:
     ) -> bool:
         """Trigger employee welcome email with system login credentials."""
         subject = f"Welcome to {settings.COMPANY_NAME} ERP - Your Login Credentials"
-        portal_url = login_url or "http://localhost:5173/login"
+        portal_url = login_url or f"{getattr(settings, 'FRONTEND_URL', 'https://venttup.duckdns.org')}/login"
         
         content = f"""
         <p style="font-size: 15px; margin: 0 0 16px 0;">Dear <strong>{recipient_name}</strong>,</p>

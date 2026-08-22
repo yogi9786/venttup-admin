@@ -11,8 +11,18 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
 
+    # Server Network
+    SERVER_HOST: str = "0.0.0.0"
+    SERVER_PORT: int = 8007
+    FRONTEND_URL: str = "https://venttup.duckdns.org"
+
     # CORS
     CORS_ORIGINS: Union[List[str], str] = [
+        "https://venttup.duckdns.org",
+        "http://venttup.duckdns.org",
+        "http://YOUR_VPS_IP:3007",
+        "http://localhost:3007",
+        "http://127.0.0.1:3007",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",
